@@ -1,0 +1,15 @@
+{
+  "api_key": "",
+  "base_url": "",
+  "model": "",
+  "text_model": "",
+  "vision_enabled": true,
+  "api_proxy": "",
+  "proxy": "",
+  "api_timeout_s": 180,
+  "api_concurrency": 6,
+  "out_dir": "output/pdf",
+  "extras_dir": "output",
+  "sources_dir": "sources",
+  "runs_dir": "runs"
+}

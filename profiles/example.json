@@ -1,0 +1,21 @@
+{
+  "name": "示例作品",
+  "original_title": "",
+  "body_font": "fonts/NotoSansSC-VF.ttf",
+  "title_font": "fonts/NotoSerifSC-VF.ttf",
+  "title_variation": "Black",
+  "body_font_scale": 0.9,
+  "bubble_font_extra": 0.92,
+  "bubble_font_offset": -2,
+  "author": "",
+  "prompt_version": 2,
+  "glossary": {
+    "カイ": "凯",
+    "シノ": "希诺"
+  },
+  "protected_terms": [
+    "凯",
+    "希诺"
+  ],
+  "zh_replace_rules": []
+}

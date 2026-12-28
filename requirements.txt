@@ -1,0 +1,21 @@
+# Recommended: run `python setup_env.py` to create a clean venv with CPU torch & manga-ocr.
+# If installing manually, install CPU torch FIRST:
+#   pip install torch==2.16.0+cpu --index-url https://download.pytorch.org/whl/cpu
+# and manga-ocr with --no-deps (dependencies are all pinned below):
+#   pip install manga-ocr==0.1.16 --no-deps
+transformers==5.27.1
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+onnxruntime==1.32.0
+jieba==0.42.1
+pillow==13.0.0
+fire==0.7.1
+fugashi==1.5.2
+jaconv==0.5.0
+loguru==0.8.0
+pyperclip==1.11.0
+unidic_lite==1.0.8
+pypdf==7.4.2
+fastapi==0.168.5
+uvicorn==0.58.0
+requests==2.34.2

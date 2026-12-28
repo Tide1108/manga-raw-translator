@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漫画汉化本地审校工具</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Microsoft YaHei", "PingFang SC", -apple-system, "Segoe UI", sans-serif;
+    background: #f4f5f7; color: #1f2937; font-size: 14px; line-height: 1.5;
+  }
+  header.topbar {
+    position: sticky; top: 0; z-index: 100; background: #ffffff; border-bottom: 1px solid #e5e7eb;
+    display: flex; align-items: center; gap: 24px; padding: 0 24px; height: 54px;
+  }
+  .brand { font-size: 17px; font-weight: 700; color: #111827; white-space: nowrap; }
+  nav.tabs { display: flex; gap: 4px; height: 100%; }
+  .tab-btn {
+    border: none; background: transparent; padding: 0 18px; font-size: 14px; cursor: pointer;
+    color: #4b5563; border-bottom: 3px solid transparent; height: 100%;
+  }
+  .tab-btn:hover { color: #2563eb; }
+  .tab-btn.active { color: #2563eb; font-weight: 600; border-bottom-color: #2563eb; }
+  #globalJobBadge { margin-left: auto; font-size: 13px; padding: 4px 10px; border-radius: 4px; display: none; }
+  #globalJobBadge.show-run { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+  #globalJobBadge.show-err { display: inline-block; background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+  main { padding: 18px 24px 40px; max-width: 1920px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .card {
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 16px 18px; margin-bottom: 16px;
+  }
+  .card h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: #111827; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  label.lbl { font-weight: 600; color: #374151; margin-right: 2px; }
+  input[type="text"], input[type="number"], input[type="password"], select, textarea {
+    font-family: inherit; font-size: 14px; border: 1px solid #d1d5db; border-radius: 4px;
+    padding: 6px 9px; background: #fff; color: #111827; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.12); }
+  button.btn {
+    border: 1px solid #d1d5db; background: #fff; color: #1f2937; border-radius: 4px;
+    padding: 6px 14px; font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  button.btn:hover { background: #f3f4f6; }
+  button.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  button.btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  button.btn.primary:hover { background: #1d4ed8; }
+  button.btn.green { background: #059669; border-color: #059669; color: #fff; }
+  button.btn.green:hover { background: #047857; }
+  button.btn.sm { padding: 3px 9px; font-size: 12px; }
+  button.btn.danger-sm { padding: 2px 8px; font-size: 12px; color: #dc2626; border-color: #fecaca; }
+  button.btn.danger-sm:hover { background: #fef2f2; }
+  table.data { width: 100%; border-collapse: collapse; }
+  table.data th, table.data td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; font-size: 13px; }
+  table.data th { background: #f9fafb; color: #374151; font-weight: 600; }
+  table.data tr:hover td { background: #fafafa; }
+  .muted { color: #6b7280; font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; }
+  .badge.running { background: #dbeafe; color: #1d4ed8; }
+  .badge.done { background: #d1fae5; color: #047857; }
+  .badge.error { background: #fee2e2; color: #b91c1c; }
+  .badge.idle { background: #f3f4f6; color: #6b7280; }
+  pre.logbox {
+    background: #111827; color: #d1d5db; font-family: Consolas, "Courier New", monospace;
+    font-size: 12px; line-height: 1.5; padding: 10px 12px; border-radius: 4px;
+    height: 280px; overflow: auto; white-space: pre-wrap; word-break: break-all; margin: 10px 0 0;
+  }
+  pre.qabox {
+    background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 4px; padding: 10px;
+    max-height: 260px; overflow: auto; white-space: pre-wrap; font-size: 12px; margin: 8px 0 0;
+  }
+  .banner { margin: 8px 0; padding: 8px 12px; border-radius: 4px; font-size: 13px; display: none; white-space: pre-wrap; word-break: break-all; }
+  .banner.info { display: block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
+  .banner.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+  .banner.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+  /* 审校工作台 */
+  .review-top { background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px 14px; margin-bottom: 12px; }
+  .review-split { display: flex; align-items: flex-start; gap: 16px; }
+  .review-left { width: 48%; position: sticky; top: 66px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px; }
+  .review-right { width: 52%; min-width: 0; }
+  #pageBar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; max-height: 110px; overflow-y: auto; }
+  #pageBar button { padding: 3px 9px; font-size: 12px; border: 1px solid #d1d5db; background: #f9fafb; border-radius: 4px; cursor: pointer; position: relative; }
+  #pageBar button.active { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+  #pageBar button.has-dirty::after { content: ''; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: #f59e0b; }
+  .img-stage { position: relative; width: 100%; line-height: 0; background: #e5e7eb; }
+  .img-stage img { width: 100%; display: block; user-select: none; -webkit-user-drag: none; }
+  #boxLayer { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
+  .unit-box {
+    position: absolute; border: 2px solid rgba(37, 99, 235, 0.85); background: rgba(37, 99, 235, 0.16);
+    cursor: pointer; pointer-events: auto; overflow: hidden;
+  }
+  .unit-box.ts-off { border: 1.5px dashed rgba(107, 114, 128, 0.85); background: rgba(156, 163, 175, 0.12); }
+  .unit-box:hover { border-color: #1d4ed8; background: rgba(37, 99, 235, 0.28); }
+  .unit-box.sel { border: 3px solid #ef4444; background: rgba(239, 68, 68, 0.25); z-index: 20; }
+  .box-tag {
+    display: inline-block; font-size: 10px; line-height: 1.2; padding: 1px 3px;
+    background: rgba(17, 24, 39, 0.72); color: #fff; max-width: 100%; overflow: hidden; white-space: nowrap;
+  }
+  .unit-box.sel .box-tag { background: #ef4444; }
+  .unit-card { background: #fff; border: 1px solid #e5e7eb; border-left: 4px solid #d1d5db; border-radius: 5px; padding: 10px 12px; margin-bottom: 10px; }
+  .unit-card.sel { border-color: #ef4444; border-left-color: #ef4444; box-shadow: 0 0 0 2px rgba(239,68,68,0.14); }
+  .unit-card.empty-zh { background: #fffbeb; border-color: #fcd34d; }
+  .unit-card.empty-zh.sel { border-color: #ef4444; }
+  .unit-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+  .uid-badge { font-family: Consolas, monospace; font-weight: 700; font-size: 13px; color: #111827; }
+  .kind-tag { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: #e0e7ff; color: #3730a3; }
+  .kind-tag.free { background: #f3e8ff; color: #6b21a8; }
+  .meta-num { font-size: 12px; color: #6b7280; }
+  .dirty-mark { font-size: 11px; color: #d97706; display: none; margin-left: auto; }
+  .unit-card.is-dirty .dirty-mark { display: inline; }
+  .jp-text { font-size: 12px; color: #4b5563; background: rgba(243,244,246,0.8); padding: 4px 6px; border-radius: 3px; margin-bottom: 6px; word-break: break-all; }
+  .unit-card.empty-zh .jp-text { background: rgba(255,255,255,0.6); }
+  .zh-input { width: 100%; resize: none; line-height: 1.45; font-size: 14px; margin-bottom: 6px; }
+  .flags-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; font-size: 12px; color: #374151; }
+  .flags-row label { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
+  .flags-row select { padding: 2px 5px; font-size: 12px; }
+  .pager-bar { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 0 20px; }
+  .qa-bar { font-size: 13px; font-weight: 600; }
+  .pdf-link { color: #2563eb; text-decoration: underline; font-size: 13px; word-break: break-all; }
+  .hint-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 4px; padding: 10px 12px; font-size: 13px; color: #475569; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">漫画汉化 · 本地审校工具</div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="tasks" onclick="switchTab('tasks')">任务中心</button>
+    <button class="tab-btn" data-tab="review" onclick="switchTab('review')">审校工作台</button>
+    <button class="tab-btn" data-tab="glossary" onclick="switchTab('glossary')">术语与设置</button>
+  </nav>
+  <div id="globalJobBadge"></div>
+</header>
+
+<main>
+  <!-- 1. 任务中心 -->
+  <section id="tab-tasks" class="tab-panel active">
+    <div class="card">
+      <h3>新建 / 继续任务</h3>
+      <div class="row">
+        <span class="lbl">作品</span>
+        <select id="newWork"></select>
+        <span class="lbl">话数</span>
+        <input type="number" id="newCh" min="1" value="1" style="width:90px;">
+        <span class="lbl">模式</span>
+        <select id="newMode" style="min-width:310px;">
+          <option value="auto_vision">全自动一键（视觉API翻译）</option>
+          <option value="prepare">只跑前段（检测+OCR，稍后手动翻）</option>
+          <option value="auto_text">全自动用文本API翻译</option>
+        </select>
+        <span class="lbl">标题</span>
+        <input type="text" id="newTitle" placeholder="可选，不填由翻译结果定" style="width:240px;">
+        <button class="btn primary" id="btnStartNew" onclick="startNewRun()">开始运行</button>
+      </div>
+      <div class="muted" style="margin-top:8px;">已有前段结果的任务再次运行时不会重复 OCR（沿用缓存）；同时只允许一个后台流水线任务在运行。</div>
+    </div>
+
+    <div class="card" id="jobCard">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">运行状态</h3>
+        <div class="row">
+          <span id="jobStatusBadge" class="badge idle">空闲</span>
+          <span id="jobStage" class="muted"></span>
+          <span id="jobElapsed" class="muted"></span>
+        </div>
+      </div>
+      <div id="jobResultInfo" class="muted" style="margin-top:6px;"></div>
+      <pre id="jobLog" class="logbox">暂无运行日志</pre>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+        <h3 style="margin:0;">已有任务列表</h3>
+        <button class="btn sm" onclick="loadRunsList()">刷新列表</button>
+      </div>
+      <table class="data">
+        <thead>
+          <tr>
+            <th>作品</th><th>话数</th><th>标题</th><th>页数</th><th>单元数</th><th>排版结果</th><th>修改时间</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="runsTableBody">
+          <tr><td colspan="8" class="muted">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. 审校工作台 -->
+  <section id="tab-review" class="tab-panel">
+    <div class="review-top">
+      <div class="row" style="margin-bottom:8px;">
+        <span class="lbl">快速加载</span>
+        <select id="rvWork"></select>
+        <span class="lbl">话数</span>
+        <input type="number" id="rvCh" min="1" style="width:80px;">
+        <button class="btn sm" onclick="loadReviewFromInputs()">加载审校</button>
+        <span id="rvCurrentLabel" style="font-weight:600; color:#1d4ed8; margin-left:8px;">尚未加载任务</span>
+      </div>
+      <div class="row">
+        <span class="lbl">标题</span>
+        <input type="text" id="rvTitle" placeholder="作品标题（随保存写入 meta.json）" style="flex:1; min-width:200px;" oninput="onTitleInput()">
+        <button class="btn primary" id="btnSaveAll" onclick="saveAll(false)">保存全部修改</button>
+        <button class="btn" id="btnPreviewPage" onclick="rerenderCurrent(false)">重排预览本页</button>
+        <button class="btn green" id="btnExportPdf" onclick="rerenderCurrent(true)">导出最终 PDF</button>
+      </div>
+      <div class="muted" style="margin-top:6px;">
+        「重排预览本页」只重清当前页并快速重排（不跑 QA OCR）；「导出最终 PDF」会按最新贴字/模式设置重清全部页面并完整 QA。空译文且勾选贴字的单元会被流水线跳过。
+      </div>
+      <div id="rvMsg" class="banner"></div>
+      <div class="row" style="margin-top:6px;">
+        <span id="qaSummary" class="qa-bar muted">QA：暂无</span>
+        <a id="pdfLink" class="pdf-link" href="#" target="_blank" style="display:none;"></a>
+      </div>
+      <details style="margin-top:4px;">
+        <summary class="muted" style="cursor:pointer;">查看 QA 报告全文</summary>
+        <pre id="qaPre" class="qabox">暂无 QA 报告</pre>
+      </details>
+    </div>
+
+    <div class="review-split" id="reviewSplit" style="display:none;">
+      <div class="review-left">
+        <div id="pageBar"></div>
+        <div class="row" style="margin-bottom:8px; font-size:13px;">
+          <label><input type="radio" name="imgMode" value="raw" onchange="setImgMode('raw')"> 显示原图</label>
+          <label><input type="radio" name="imgMode" value="typeset" checked onchange="setImgMode('typeset')"> 显示排版结果</label>
+          <span id="imgHint" class="muted" style="margin-left:auto;"></span>
+        </div>
+        <div class="img-stage" id="imgStage">
+          <img id="pageImg" alt="页面预览">
+          <div id="boxLayer"></div>
+        </div>
+        <div class="muted" style="margin-top:6px;">蓝框 = 贴字单元，虚线灰框 = 不贴字（保留原图），红框 = 当前选中；点击图中框或右侧卡片可双向定位。</div>
+      </div>
+
+      <div class="review-right">
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <div id="pageInfoLabel" style="font-weight:600;"></div>
+          <div class="row">
+            <button class="btn sm" onclick="prevPage()">上一页</button>
+            <button class="btn sm" onclick="nextPage()">下一页</button>
+          </div>
+        </div>
+        <div id="unitList"></div>
+        <div class="pager-bar">
+          <button class="btn" onclick="prevPage()">上一页</button>
+          <span id="pageFooterLabel" class="muted"></span>
+          <button class="btn" onclick="nextPage()">下一页</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="reviewEmpty" class="card muted">
+      尚未选择任务。请从上方选择作品和话数点击「加载审校」，或到「任务中心」的已有任务列表点击「进入审校」。
+    </div>
+  </section>
+
+  <!-- 3. 术语与设置 -->
+  <section id="tab-glossary" class="tab-panel">
+    <div class="card">
+      <h3>作品术语表与保护词</h3>
+      <div class="row" style="margin-bottom:10px;">
+        <span class="lbl">作品</span>
+        <select id="glWork" onchange="renderGlossaryEditor()"></select>
+        <span class="lbl">显示名称</span>
+        <input type="text" id="glName" style="width:200px;">
+      </div>
+      <table class="data" style="max-width:860px;">
+        <thead>
+          <tr><th style="width:38%;">日文原文</th><th style="width:42%;">中文译文</th><th>操作</th></tr>
+        </thead>
+        <tbody id="glTableBody"></tbody>
+      </table>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn sm" onclick="addGlossaryRow('', '')">新增术语</button>
+      </div>
+      <div style="margin-top:14px; max-width:860px;">
+        <div class="lbl" style="margin-bottom:4px;">保护词列表（每行一个，或用逗号/顿号分隔；保存时自动拆为数组并去重）</div>
+        <textarea id="protectedTerms" rows="6" style="width:100%;" placeholder="每行一个保护词"></textarea>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <button class="btn primary" onclick="saveProfile()">保存作品术语</button>
+        <span id="glMsg" class="muted"></span>
+      </div>
+    </div>
+
+    <div class="card" style="max-width:860px;">
+      <h3>API 设置</h3>
+      <div style="display:grid; grid-template-columns:130px 1fr; gap:10px 12px; align-items:center;">
+        <span class="lbl">base_url</span>
+        <input type="text" id="cfgBaseUrl" placeholder="如 https://api.example.com/v1（OpenAI 兼容接口根地址）">
+        <span class="lbl">model</span>
+        <input type="text" id="cfgModel" placeholder="支持看图的模型名（由你接入的服务商提供）">
+        <span class="lbl">api_key</span>
+        <input type="password" id="cfgApiKey" autocomplete="new-password" placeholder="留空表示不修改">
+        <span class="lbl">proxy</span>
+        <input type="text" id="cfgProxy" placeholder="接口请求代理（如 http://127.0.0.1:7890），留空直连">
+      </div>
+      <div class="row" style="margin-top:12px;">
+        <button class="btn primary" onclick="saveApiConfig()">保存 API 设置</button>
+        <span id="cfgMsg" class="muted"></span>
+      </div>
+      <div id="cfgKeyHint" class="muted" style="margin-top:8px;"></div>
+      <div class="hint-box">
+        工具箱不绑定任何默认服务商，需自行接入<b>兼容 OpenAI <code>/chat/completions</code> 多模态格式</b>的接口。<code>base_url</code> 填接口根地址（如 <code>https://.../v1</code>，直接填完整 <code>.../chat/completions</code> 也可）；自动翻译的 <code>model</code> 必须支持看图。<br>
+        api_key 只保存在本地 config.json 中，接口仅返回前 6 位加 **** 的掩码；api_key 输入框留空保存不会覆盖已有 Key。纯文本模式的 text_model 可在 config.json 中单独填写，留空则与 model 相同。
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const EDITABLE_KEYS = ['zh', 'ts', 'jp', 'white_text', 'stroke_white', 'horizontal', 'is_title', 'mode_hint', 'h_target'];
+  const MODE_OPTIONS = ['auto', 'white_text', 'black_text', 'halo_dark', 'lama_wide'];
+
+  let profilesCache = [];
+  let runsCache = [];
+  let currentJobId = localStorage.getItem('review_job_id') || '';
+  let pollTimer = null;
+  let lastJobData = null;
+  let lastJobLogCount = -1;
+  let lastJobStatus = null;
+
+  const state = {
+    work: '', ch: 0, workRoot: '', src: '', meta: {}, trans: {},
+    pageImages: {}, translatedImages: {}, pages: [], curPage: '',
+    dirty: new Set(), titleDirty: false, imgMode: 'typeset', selectedUid: null,
+    qaText: '', qaErrors: null, qaWarnings: null, pdf: ''
+  };
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  async function api(path, method, body) {
+    const opts = { method: method || 'GET', headers: {} };
+    if (body !== undefined && body !== null) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(path, opts);
+    const txt = await res.text();
+    let data = null;
+    try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = { detail: txt }; }
+    if (!res.ok) {
+      let msg = (data && data.detail) ? data.detail : (res.status + ' ' + res.statusText);
+      if (typeof msg !== 'string') msg = JSON.stringify(msg);
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  function fmtTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts * 1000);
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function nowHMS() {
+    const d = new Date();
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
+  }
+
+  function showMsg(el, text, kind) {
+    el.className = 'banner ' + (kind || 'info');
+    el.textContent = text || '';
+  }
+
+  window.switchTab = function (name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+    if (name === 'review') setTimeout(drawBoxes, 30);
+    if (name === 'glossary') loadConfigForm();
+  };
+
+  // ---------------- 作品下拉与档案 ----------------
+
+  function populateWorkSelects() {
+    ['newWork', 'rvWork', 'glWork'].forEach(id => {
+      const sel = $(id);
+      const old = sel.value;
+      sel.innerHTML = '';
+      profilesCache.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.key;
+        opt.textContent = p.name + '（' + p.key + '）';
+        sel.appendChild(opt);
+      });
+      if (old && profilesCache.some(p => p.key === old)) sel.value = old;
+    });
+    renderGlossaryEditor();
+  }
+
+  async function loadProfiles() {
+    try {
+      profilesCache = await api('/api/profiles');
+      populateWorkSelects();
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  // ---------------- 任务中心 ----------------
+
+  window.loadRunsList = async function () {
+    try {
+      runsCache = await api('/api/runs/list');
+      const tb = $('runsTableBody');
+      tb.innerHTML = '';
+      if (!runsCache.length) {
+        tb.innerHTML = '<tr><td colspan="8" class="muted">暂无已有任务，可先运行前段或全自动任务。</td></tr>';
+        return;
+      }
+      const profName = k => {
+        const p = profilesCache.find(x => x.key === k);
+        return p ? p.name : k;
+      };
+      runsCache.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          '<td>' + esc(profName(r.work)) + ' <span class="muted">(' + esc(r.work) + ')</span></td>' +
+          '<td>' + esc(r.ch) + '</td>' +
+          '<td>' + esc(r.title || '（未定）') + '</td>' +
+          '<td>' + esc(r.pages) + '</td>' +
+          '<td>' + esc(r.units) + '</td>' +
+          '<td>' + (r.has_translated ? '有' : '无') + '</td>' +
+          '<td>' + esc(fmtTime(r.mtime)) + '</td>';
+        const td = document.createElement('td');
+        td.style.whiteSpace = 'nowrap';
+        const b1 = document.createElement('button');
+        b1.className = 'btn sm primary';
+        b1.textContent = '进入审校';
+        b1.onclick = () => openReviewRun(r.work, r.ch);
+        const b2 = document.createElement('button');
+        b2.className = 'btn sm';
+        b2.style.marginLeft = '6px';
+        b2.textContent = '一键全自动跑到底';
+        b2.onclick = () => runFullAutoFor(r.work, r.ch, r.title);
+        td.appendChild(b1);
+        td.appendChild(b2);
+        tr.appendChild(td);
+        tb.appendChild(tr);
+      });
+    } catch (e) {
+      $('runsTableBody').innerHTML = '<tr><td colspan="8" style="color:#dc2626;">加载失败：' + esc(e.message) + '</td></tr>';
+    }
+  };
+
+  window.startNewRun = function () {
+    const work = $('newWork').value;
+    const ch = parseInt($('newCh').value, 10);
+    const mode = $('newMode').value;
+    const title = $('newTitle').value.trim();
+    if (!work) { alert('请选择作品'); return; }
+    if (!ch || ch <= 0) { alert('请输入有效话数'); return; }
+    launchJob({ work, ch, title, mode });
+  };
+
+  function runFullAutoFor(work, ch, title) {
+    $('newWork').value = work;
+    $('newCh').value = ch;
+    launchJob({ work, ch, title: title || '', mode: 'auto_vision' });
+  }
+
+  async function launchJob(info) {
+    let action = 'prepare';
+    let translator = 'manual';
+    if (info.mode === 'auto_vision') { action = 'auto'; translator = 'vision_api'; }
+    else if (info.mode === 'auto_text') { action = 'auto'; translator = 'text_api'; }
+    try {
+      const res = await api('/api/runs/start', 'POST', {
+        work: info.work, ch: info.ch, action, title: info.title || '', translator
+      });
+      currentJobId = res.job_id;
+      localStorage.setItem('review_job_id', currentJobId);
+      lastJobStatus = null;
+      lastJobLogCount = -1;
+      window.switchTab('tasks');
+      startPolling();
+    } catch (e) {
+      alert('启动失败：' + e.message);
+    }
+  }
+
+  function startPolling() {
+    if (pollTimer) clearTimeout(pollTimer);
+    pollJobTick();
+  }
+
+  async function pollJobTick() {
+    if (!currentJobId) return;
+    try {
+      const job = await api('/api/runs/jobs/' + encodeURIComponent(currentJobId));
+      renderJob(job);
+      if (job.status === 'running') {
+        pollTimer = setTimeout(pollJobTick, 1500);
+      } else if (lastJobStatus !== job.status) {
+        lastJobStatus = job.status;
+        loadRunsList();
+      }
+    } catch (e) {
+      if (e.status === 404) {
+        $('jobStatusBadge').className = 'badge idle';
+        $('jobStatusBadge').textContent = '记录已失效';
+        $('jobStage').textContent = '服务可能已重启，后台任务状态以磁盘结果为准';
+        $('globalJobBadge').className = '';
+        currentJobId = '';
+        localStorage.removeItem('review_job_id');
+        return;
+      }
+      pollTimer = setTimeout(pollJobTick, 3000);
+    }
+  }
+
+  function renderJob(job) {
+    lastJobData = job;
+    const badge = $('jobStatusBadge');
+    badge.className = 'badge ' + job.status;
+    badge.textContent = job.status === 'running' ? '运行中' : (job.status === 'done' ? '已完成' : '出错');
+    $('jobStage').textContent = (job.work ? job.work + ' 第' + job.ch + '话 · ' : '') + (job.stage || '');
+    const gb = $('globalJobBadge');
+    if (job.status === 'running') {
+      gb.className = 'show-run';
+      gb.textContent = '后台任务运行中：' + (job.stage || '');
+    } else if (job.status === 'error') {
+      gb.className = 'show-err';
+      gb.textContent = '上次后台任务出错';
+    } else {
+      gb.className = '';
+    }
+    const logs = job.log || [];
+    const logText = logs.length ? logs.join('\n') : '（暂无日志输出）';
+    if (logs.length !== lastJobLogCount || lastJobStatus !== job.status) {
+      const logEl = $('jobLog');
+      logEl.textContent = logText;
+      logEl.scrollTop = logEl.scrollHeight;
+      lastJobLogCount = logs.length;
+    }
+    if (job.status !== 'running') lastJobStatus = job.status;
+    const info = $('jobResultInfo');
+    if (job.status === 'done' && job.result) {
+      const r = job.result;
+      let txt = '';
+      if (r.pdf) txt += 'PDF: ' + r.pdf + '  ';
+      if (r.qa_errors !== undefined && r.qa_errors !== null) txt += 'QA 错误 ' + r.qa_errors + ' / 警告 ' + r.qa_warnings;
+      if (r.message) txt = r.message;
+      if (!txt) txt = '任务已完成';
+      info.textContent = txt;
+    } else if (job.status === 'error' && job.result && job.result.error) {
+      info.textContent = '错误：' + job.result.error;
+    } else {
+      info.textContent = '';
+    }
+    updateElapsed();
+  }
+
+  function updateElapsed() {
+    if (!lastJobData) return;
+    const end = lastJobData.finished_at || (Date.now() / 1000);
+    const sec = Math.max(0, end - (lastJobData.started_at || end));
+    $('jobElapsed').textContent = '耗时 ' + sec.toFixed(1) + 's';
+  }
+  setInterval(updateElapsed, 1000);
+
+  // ---------------- 审校数据加载与渲染 ----------------
+
+  window.loadReviewFromInputs = async function () {
+    const work = $('rvWork').value;
+    const ch = parseInt($('rvCh').value, 10);
+    if (!work || !ch) { alert('请选择作品并填写话数'); return; }
+    await openReviewRun(work, ch);
+  };
+
+  window.openReviewRun = async function (work, ch) {
+    if (state.work && (state.dirty.size > 0 || state.titleDirty)) {
+      const ok = await saveAll(true);
+      if (!ok) return;
+    }
+    window.switchTab('review');
+    try {
+      await loadDetail(work, ch, { keepPage: false });
+    } catch (e) {
+      showMsg($('rvMsg'), '加载失败：' + e.message, 'err');
+    }
+  };
+
+  async function loadDetail(work, ch, opts) {
+    opts = opts || {};
+    const keepPage = !!opts.keepPage;
+    const oldPage = state.curPage;
+    const oldSel = state.selectedUid;
+    const oldImgMode = state.imgMode;
+    const res = await api('/api/runs/detail?work=' + encodeURIComponent(work) + '&ch=' + encodeURIComponent(ch));
+    state.work = work;
+    state.ch = parseInt(ch, 10) || ch;
+    state.workRoot = res.work_root;
+    state.src = res.src;
+    state.meta = res.meta || {};
+    state.trans = res.trans || {};
+    state.pageImages = res.page_images || {};
+    state.translatedImages = res.translated_images || {};
+    state.pages = Object.keys(state.trans).sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+    state.curPage = (keepPage && state.pages.includes(oldPage)) ? oldPage : (state.pages[0] || '');
+    state.selectedUid = (keepPage ? oldSel : null);
+    state.dirty = new Set();
+    state.titleDirty = false;
+    if (!opts.preserveImgMode) state.imgMode = 'typeset';
+    else state.imgMode = oldImgMode;
+
+    $('rvWork').value = work;
+    $('rvCh').value = ch;
+    const p = profilesCache.find(x => x.key === work);
+    $('rvCurrentLabel').textContent = (p ? p.name : work) + '（' + work + '） 第 ' + ch + ' 话';
+    $('rvTitle').value = state.meta.title || '';
+    state.qaText = res.qa_text || '';
+    state.qaErrors = res.qa_errors;
+    state.qaWarnings = res.qa_warnings;
+    state.pdf = res.pdf || '';
+    updateQaBox();
+    $('reviewEmpty').style.display = 'none';
+    $('reviewSplit').style.display = 'flex';
+
+    renderPageBar();
+    renderUnits();
+    setPageImage(false);
+  }
+
+  function updateQaBox() {
+    if (state.qaErrors !== null && state.qaErrors !== undefined) {
+      $('qaSummary').textContent = 'QA：错误 ' + state.qaErrors + ' / 警告 ' + (state.qaWarnings || 0);
+      $('qaSummary').style.color = state.qaErrors > 0 ? '#dc2626' : '#059669';
+    } else {
+      $('qaSummary').textContent = 'QA：暂无统计数据';
+      $('qaSummary').style.color = '#6b7280';
+    }
+    $('qaPre').textContent = state.qaText || '暂无 QA 报告';
+    const link = $('pdfLink');
+    if (state.pdf) {
+      link.style.display = 'inline';
+      link.href = '/api/pdf?path=' + encodeURIComponent(state.pdf);
+      link.textContent = '成品 PDF：' + state.pdf + '（点击打开）';
+    } else {
+      link.style.display = 'none';
+    }
+  }
+
+  function pageHasDirty(pg) {
+    const units = state.trans[pg] || [];
+    for (let i = 0; i < units.length; i++) {
+      if (state.dirty.has(units[i].uid)) return true;
+    }
+    return false;
+  }
+
+  function renderPageBar() {
+    const bar = $('pageBar');
+    bar.innerHTML = '';
+    state.pages.forEach(pg => {
+      const b = document.createElement('button');
+      b.textContent = '第' + parseInt(pg, 10) + '页';
+      b.dataset.pg = pg;
+      if (pg === state.curPage) b.className = 'active';
+      if (pageHasDirty(pg)) b.classList.add('has-dirty');
+      b.onclick = () => selectPage(pg);
+      bar.appendChild(b);
+    });
+    const idx = state.pages.indexOf(state.curPage);
+    const label = '第 ' + (idx >= 0 ? idx + 1 : 0) + ' / ' + state.pages.length + ' 页';
+    $('pageFooterLabel').textContent = label;
+    $('pageInfoLabel').textContent = '第 ' + parseInt(state.curPage || '0', 10) + ' 页（页键 ' + state.curPage + '） · 共 ' + ((state.trans[state.curPage] || []).length) + ' 个单元';
+  }
+
+  function refreshDirtyIndicators() {
+    document.querySelectorAll('#pageBar button').forEach(b => {
+      b.classList.toggle('has-dirty', pageHasDirty(b.dataset.pg));
+    });
+    document.querySelectorAll('.unit-card').forEach(card => {
+      const u = findUnit(card.dataset.uid);
+      if (!u) return;
+      card.classList.toggle('is-dirty', state.dirty.has(u.uid));
+      card.classList.toggle('empty-zh', !!u.ts && !(u.zh || '').trim());
+    });
+  }
+
+  function findUnit(uid) {
+    const units = state.trans[state.curPage] || [];
+    for (let i = 0; i < units.length; i++) if (units[i].uid === uid) return units[i];
+    return null;
+  }
+
+  function autoResizeTextarea(ta) {
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(34, ta.scrollHeight + 2) + 'px';
+  }
+
+  function renderUnits() {
+    const wrap = $('unitList');
+    wrap.innerHTML = '';
+    const units = state.trans[state.curPage] || [];
+    if (!units.length) {
+      wrap.innerHTML = '<div class="card muted">本页没有识别到文字单元。</div>';
+      return;
+    }
+    units.forEach(u => {
+      const card = document.createElement('div');
+      card.className = 'unit-card';
+      card.dataset.uid = u.uid;
+
+      const head = document.createElement('div');
+      head.className = 'unit-head';
+      const isBubble = u.kind === 'bubble';
+      head.innerHTML =
+        '<span class="uid-badge">' + esc(u.uid) + '</span>' +
+        '<span class="kind-tag' + (isBubble ? '' : ' free') + '">' + (isBubble ? '气泡' : '浮字') + '</span>' +
+        '<span class="meta-num">target: ' + esc(u.target) + ' · h_target: ' + esc(u.h_target) + '</span>' +
+        '<span class="dirty-mark">● 未保存</span>';
+      card.appendChild(head);
+
+      const jp = document.createElement('div');
+      jp.className = 'jp-text';
+      jp.textContent = '日：' + (u.jp || '');
+      card.appendChild(jp);
+
+      const ta = document.createElement('textarea');
+      ta.className = 'zh-input';
+      ta.rows = 2;
+      ta.placeholder = '输入中文译文...';
+      ta.value = u.zh || '';
+      ta.addEventListener('input', () => {
+        u.zh = ta.value;
+        autoResizeTextarea(ta);
+        markDirty(u);
+      });
+      card.appendChild(ta);
+      setTimeout(() => autoResizeTextarea(ta), 0);
+
+      const flags = document.createElement('div');
+      flags.className = 'flags-row';
+      const boolFields = [
+        ['ts', '贴字 ts'],
+        ['white_text', '白字 white_text'],
+        ['stroke_white', '白描边 stroke_white'],
+        ['horizontal', '横排 horizontal'],
+        ['is_title', '标题 is_title']
+      ];
+      boolFields.forEach(pair => {
+        const f = pair[0];
+        const label = document.createElement('label');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.checked = !!u[f];
+        cb.addEventListener('change', () => {
+          u[f] = cb.checked;
+          markDirty(u);
+          drawBoxes();
+        });
+        label.appendChild(cb);
+        label.appendChild(document.createTextNode(pair[1]));
+        flags.appendChild(label);
+      });
+
+      const mhLabel = document.createElement('label');
+      mhLabel.textContent = 'mode_hint';
+      const sel = document.createElement('select');
+      const curHint = u.mode_hint || 'auto';
+      const opts = MODE_OPTIONS.includes(curHint) ? MODE_OPTIONS : MODE_OPTIONS.concat([curHint]);
+      opts.forEach(v => {
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = v;
+        sel.appendChild(o);
+      });
+      sel.value = curHint;
+      sel.addEventListener('change', () => {
+        u.mode_hint = sel.value;
+        markDirty(u);
+      });
+      mhLabel.appendChild(sel);
+      flags.appendChild(mhLabel);
+
+      card.appendChild(flags);
+      card.addEventListener('click', () => {
+        if (state.selectedUid !== u.uid) selectUnit(u.uid, false);
+      });
+      wrap.appendChild(card);
+    });
+    refreshDirtyIndicators();
+    highlightSelectionDom();
+  }
+
+  function markDirty(u) {
+    state.dirty.add(u.uid);
+    refreshDirtyIndicators();
+  }
+
+  function onTitleChangeInternal() {
+    state.titleDirty = true;
+  }
+  window.onTitleInput = onTitleChangeInternal;
+
+  window.selectUnit = function (uid, fromBox) {
+    state.selectedUid = uid;
+    highlightSelectionDom();
+    if (fromBox) {
+      const cards = document.querySelectorAll('.unit-card');
+      for (let i = 0; i < cards.length; i++) {
+        if (cards[i].dataset.uid === uid) {
+          cards[i].scrollIntoView({ block: 'nearest' });
+          break;
+        }
+      }
+    }
+  };
+
+  function highlightSelectionDom() {
+    document.querySelectorAll('.unit-card').forEach(c => {
+      c.classList.toggle('sel', c.dataset.uid === state.selectedUid);
+    });
+    document.querySelectorAll('.unit-box').forEach(b => {
+      b.classList.toggle('sel', b.dataset.uid === state.selectedUid);
+    });
+  }
+
+  window.selectPage = async function (pg) {
+    if (!state.trans[pg]) return;
+    if (pg === state.curPage) return;
+    if (state.dirty.size > 0 || state.titleDirty) {
+      const ok = await saveAll(true);
+      if (!ok) return;
+    }
+    state.curPage = pg;
+    state.selectedUid = null;
+    renderPageBar();
+    renderUnits();
+    setPageImage(false);
+  };
+
+  window.prevPage = function () {
+    const idx = state.pages.indexOf(state.curPage);
+    if (idx > 0) selectPage(state.pages[idx - 1]);
+  };
+  window.nextPage = function () {
+    const idx = state.pages.indexOf(state.curPage);
+    if (idx >= 0 && idx < state.pages.length - 1) selectPage(state.pages[idx + 1]);
+  };
+
+  window.setImgMode = function (mode) {
+    state.imgMode = mode;
+    document.querySelectorAll('input[name="imgMode"]').forEach(r => {
+      r.checked = (r.value === mode);
+    });
+    setPageImage(false);
+  };
+
+  function setPageImage(forceBust) {
+    const img = $('pageImg');
+    const hint = $('imgHint');
+    hint.textContent = '';
+    img.dataset.fallback = '';
+    if (!state.curPage) { img.removeAttribute('src'); return; }
+    const rawPath = state.pageImages[state.curPage] || (state.src + '/' + state.curPage + '.png');
+    const tsPath = state.translatedImages[state.curPage] || (state.workRoot + '/translated/' + state.curPage + '.png');
+    const rawUrl = '/api/image?path=' + encodeURIComponent(rawPath);
+    const tsUrl = '/api/image?path=' + encodeURIComponent(tsPath) + '&t=' + Date.now();
+    img.onerror = function () {
+      if (state.imgMode === 'typeset' && !img.dataset.fallback) {
+        img.dataset.fallback = '1';
+        hint.textContent = '本页暂无排版结果图，暂显示原图';
+        img.src = rawUrl + '?t=' + Date.now();
+      } else {
+        hint.textContent = '图片加载失败';
+      }
+    };
+    img.src = (state.imgMode === 'typeset') ? tsUrl : rawUrl;
+    drawBoxes();
+  }
+
+  function drawBoxes() {
+    const layer = $('boxLayer');
+    const img = $('pageImg');
+    if (!layer || !img) return;
+    layer.innerHTML = '';
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    if (!nw || !nh || !img.clientWidth) return;
+    const sx = img.clientWidth / nw;
+    const sy = img.clientHeight / nh;
+    const units = state.trans[state.curPage] || [];
+    units.forEach(u => {
+      const box = u.box;
+      if (!Array.isArray(box) || box.length < 4) return;
+      const x1 = Math.max(0, box[0] * sx);
+      const y1 = Math.max(0, box[1] * sy);
+      const w = Math.max(3, (box[2] - box[0]) * sx);
+      const h = Math.max(3, (box[3] - box[1]) * sy);
+      const d = document.createElement('div');
+      d.className = 'unit-box' + (u.ts ? '' : ' ts-off') + (u.uid === state.selectedUid ? ' sel' : '');
+      d.dataset.uid = u.uid;
+      d.style.left = x1 + 'px';
+      d.style.top = y1 + 'px';
+      d.style.width = w + 'px';
+      d.style.height = h + 'px';
+      d.title = u.uid + '：' + (u.zh || u.jp || '');
+      const tag = document.createElement('span');
+      tag.className = 'box-tag';
+      tag.textContent = u.uid;
+      d.appendChild(tag);
+      d.addEventListener('click', ev => {
+        ev.stopPropagation();
+        selectUnit(u.uid, true);
+      });
+      layer.appendChild(d);
+    });
+  }
+
+  window.addEventListener('resize', drawBoxes);
+  document.addEventListener('DOMContentLoaded', () => {
+    $('pageImg').addEventListener('load', drawBoxes);
+  });
+
+  // ---------------- 保存与重排 ----------------
+
+  function pickEditable(u) {
+    const out = {};
+    EDITABLE_KEYS.forEach(k => { if (u[k] !== undefined) out[k] = u[k]; });
+    return out;
+  }
+
+  window.saveAll = async function (silent) {
+    if (!state.work) return true;
+    const updates = {};
+    state.pages.forEach(pg => {
+      (state.trans[pg] || []).forEach(u => {
+        if (state.dirty.has(u.uid)) updates[u.uid] = pickEditable(u);
+      });
+    });
+    const count = Object.keys(updates).length;
+    if (count === 0 && !state.titleDirty) {
+      if (!silent) showMsg($('rvMsg'), '当前没有未保存的修改。', 'info');
+      return true;
+    }
+    try {
+      await api('/api/runs/translations', 'PUT', {
+        work: state.work, ch: state.ch, updates, title: $('rvTitle').value.trim()
+      });
+      state.dirty.clear();
+      state.titleDirty = false;
+      refreshDirtyIndicators();
+      showMsg($('rvMsg'), (silent ? '已自动保存' : '保存成功') + '（' + count + ' 个单元） ' + nowHMS() + '。重排预览或导出 PDF 后生效到图片。', 'ok');
+      return true;
+    } catch (e) {
+      showMsg($('rvMsg'), '保存失败：' + e.message, 'err');
+      if (!silent) alert('保存失败：' + e.message);
+      return false;
+    }
+  };
+
+  function setReviewBusy(busy) {
+    $('btnSaveAll').disabled = busy;
+    $('btnPreviewPage').disabled = busy;
+    $('btnExportPdf').disabled = busy;
+  }
+
+  window.rerenderCurrent = async function (exportPdf) {
+    if (!state.work) { alert('请先加载一个审校任务'); return; }
+    const titleVal = $('rvTitle').value.trim();
+    if (exportPdf && !titleVal && !(state.meta && state.meta.title)) {
+      alert('导出 PDF 需要先填写标题');
+      $('rvTitle').focus();
+      return;
+    }
+    setReviewBusy(true);
+    try {
+      showMsg($('rvMsg'), '正在保存译文修改...', 'info');
+      const ok = await saveAll(true);
+      if (!ok) { setReviewBusy(false); return; }
+      showMsg($('rvMsg'), exportPdf
+        ? '正在重清全部贴字页面并排版、QA、生成 PDF，请耐心等待（可能需要数十秒）...'
+        : '正在重清并快速重排第 ' + parseInt(state.curPage, 10) + ' 页...', 'info');
+      const res = await api('/api/runs/rerender', 'POST', {
+        work: state.work, ch: state.ch,
+        pages: exportPdf ? null : [state.curPage],
+        export_pdf: exportPdf,
+        title: titleVal
+      });
+      state.imgMode = 'typeset';
+      document.querySelectorAll('input[name="imgMode"]').forEach(r => { r.checked = (r.value === 'typeset'); });
+      if (res.result) {
+        state.qaErrors = res.result.qa_errors;
+        state.qaWarnings = res.result.qa_warnings;
+        state.qaText = res.result.qa_text || state.qaText;
+        if (res.result.pdf) state.pdf = res.result.pdf;
+        updateQaBox();
+      }
+      await loadDetail(state.work, state.ch, { keepPage: true, preserveImgMode: true });
+      state.imgMode = 'typeset';
+      document.querySelectorAll('input[name="imgMode"]').forEach(r => { r.checked = (r.value === 'typeset'); });
+      setPageImage(true);
+      const qaStr = (state.qaErrors !== null && state.qaErrors !== undefined)
+        ? ('QA 错误 ' + state.qaErrors + ' / 警告 ' + (state.qaWarnings || 0)) : '';
+      showMsg($('rvMsg'),
+        (exportPdf ? '最终 PDF 导出完成！' : '本页重排预览已刷新！') + ' ' + qaStr + (state.pdf && exportPdf ? '\nPDF: ' + state.pdf : ''),
+        'ok');
+    } catch (e) {
+      showMsg($('rvMsg'), (exportPdf ? '导出 PDF 失败：' : '重排预览失败：') + e.message, 'err');
+    } finally {
+      setReviewBusy(false);
+    }
+  };
+
+  // ---------------- 术语与设置 ----------------
+
+  function renderGlossaryEditor() {
+    const key = $('glWork').value;
+    const p = profilesCache.find(x => x.key === key);
+    const tb = $('glTableBody');
+    tb.innerHTML = '';
+    if (!p) {
+      $('glName').value = '';
+      $('protectedTerms').value = '';
+      return;
+    }
+    $('glName').value = p.name || '';
+    $('protectedTerms').value = (p.protected_terms || []).join('\n');
+    const gl = p.glossary || {};
+    Object.keys(gl).forEach(ja => addGlossaryRow(ja, gl[ja]));
+    $('glMsg').textContent = '';
+  }
+  window.renderGlossaryEditor = renderGlossaryEditor;
+
+  function addGlossaryRow(ja, zh) {
+    const tb = $('glTableBody');
+    const tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input type="text" class="g-ja" style="width:96%;" value="' + esc(ja) + '"></td>' +
+      '<td><input type="text" class="g-zh" style="width:96%;" value="' + esc(zh) + '"></td>' +
+      '<td><button class="btn danger-sm">删除</button></td>';
+    tr.querySelector('button').onclick = () => tr.remove();
+    tb.appendChild(tr);
+  }
+  window.addGlossaryRow = addGlossaryRow;
+
+  async function saveProfile() {
+    const key = $('glWork').value;
+    if (!key) { alert('请先选择作品'); return; }
+    const glossary = {};
+    const rows = $('glTableBody').querySelectorAll('tr');
+    rows.forEach(tr => {
+      const ja = tr.querySelector('.g-ja').value.trim();
+      const zh = tr.querySelector('.g-zh').value.trim();
+      if (ja) glossary[ja] = zh;
+    });
+    const seen = new Set();
+    const terms = [];
+    $('protectedTerms').value.split(/[\n,，、;；]+/).forEach(t => {
+      const s = t.trim();
+      if (s && !seen.has(s)) { seen.add(s); terms.push(s); }
+    });
+    try {
+      const updated = await api('/api/profiles/' + encodeURIComponent(key), 'PUT', {
+        name: $('glName').value.trim(), glossary, protected_terms: terms
+      });
+      const idx = profilesCache.findIndex(p => p.key === key);
+      if (idx >= 0) profilesCache[idx] = updated;
+      populateWorkSelects();
+      $('glWork').value = key;
+      $('glMsg').textContent = '已保存（术语 ' + Object.keys(glossary).length + ' 条，保护词 ' + terms.length + ' 个） ' + nowHMS();
+      $('glMsg').style.color = '#059669';
+      loadRunsList();
+    } catch (e) {
+      $('glMsg').textContent = '保存失败：' + e.message;
+      $('glMsg').style.color = '#dc2626';
+    }
+  }
+  window.saveProfile = saveProfile;
+
+  async function loadConfigForm() {
+    try {
+      const cfg = await api('/api/config');
+      $('cfgBaseUrl').value = cfg.base_url || '';
+      $('cfgModel').value = cfg.model || '';
+      $('cfgProxy').value = cfg.proxy || '';
+      $('cfgApiKey').value = '';
+      $('cfgApiKey').placeholder = cfg.api_key ? ('当前 ' + cfg.api_key + '（留空表示不修改）') : '未设置 API Key（在此输入）';
+      $('cfgKeyHint').textContent = '当前模型：' + (cfg.model || '') + ' · base_url：' + (cfg.base_url || '') + ' · API Key：' + (cfg.has_api_key ? cfg.api_key : '未设置');
+    } catch (e) {
+      $('cfgKeyHint').textContent = '读取配置失败：' + e.message;
+    }
+  }
+
+  async function saveApiConfig() {
+    try {
+      await api('/api/config', 'PUT', {
+        base_url: $('cfgBaseUrl').value.trim(),
+        model: $('cfgModel').value.trim(),
+        api_key: $('cfgApiKey').value.trim(),
+        proxy: $('cfgProxy').value.trim()
+      });
+      await loadConfigForm();
+      $('cfgMsg').textContent = 'API 设置已保存 ' + nowHMS();
+      $('cfgMsg').style.color = '#059669';
+    } catch (e) {
+      $('cfgMsg').textContent = '保存失败：' + e.message;
+      $('cfgMsg').style.color = '#dc2626';
+    }
+  }
+  window.saveApiConfig = saveApiConfig;
+
+  // ---------------- 初始化 ----------------
+
+  async function init() {
+    await Promise.all([loadProfiles(), loadConfigForm(), loadRunsList()]);
+    try {
+      const active = await api('/api/runs/active_job');
+      if (active && active.job) {
+        if (active.job.status === 'running' || currentJobId === active.job.job_id) {
+          currentJobId = active.job.job_id;
+          localStorage.setItem('review_job_id', currentJobId);
+          renderJob(active.job);
+          if (active.job.status === 'running') startPolling();
+        }
+      }
+    } catch (e) {
+      if (currentJobId) startPolling();
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
