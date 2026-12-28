@@ -531,7 +531,8 @@ def translate_work_root(work_root, profile_path, mode='vision_api', on_progress=
         if os.path.exists(cache_fp):
             try:
                 cobj = json.load(open(cache_fp, encoding='utf-8'))
-                if (cobj.get('prompt_ver') == prompt_ver and isinstance(cobj.get('entries'), dict)
+                if (cobj.get('prompt_ver') == prompt_ver and cobj.get('mode', 'vision_api') == mode
+                        and isinstance(cobj.get('entries'), dict)
                         and not (expected - set(cobj['entries'].keys()))):
                     with lock:
                         usage_total['cache_hits'] += 1
@@ -539,6 +540,29 @@ def translate_work_root(work_root, profile_path, mode='vision_api', on_progress=
                     return
             except Exception:
                 pass
+        if mode == 'machine':
+            import machine_translate
+            proxy = (cfg.get('api_proxy') or cfg.get('proxy') or '').strip() or None
+            t_p = time.time()
+            mt_entries, mt_failed, _bk = machine_translate.translate_units(
+                units, proxy=proxy, max_workers=cfg.get('mt_concurrency', 4), timeout=20,
+            )
+            still_missing = set(mt_failed)
+            for muid in still_missing:
+                stats_warn.append(f'P{pg} {muid}: 免费机翻接口请求失败 -> 保守保留原图 (ts=False)')
+            dt_p = round(time.time() - t_p, 2)
+            try:
+                tmp_fp = cache_fp + f'.tmp.{os.getpid()}'
+                with open(tmp_fp, 'w', encoding='utf-8') as cf:
+                    json.dump(dict(prompt_ver=prompt_ver, mode=mode, entries=mt_entries, pg_title='', still_missing=sorted(still_missing)), cf, ensure_ascii=False)
+                os.replace(tmp_fp, cache_fp)
+            except Exception:
+                pass
+            with lock:
+                usage_total['calls'] += 1
+                results[pg] = (mt_entries, '', still_missing, dt_p)
+            return
+
         cfg_local = dict(cfg)
         if mode == 'text_api':
             cfg_local['model'] = cfg.get('text_model') or cfg.get('model')
@@ -619,7 +643,7 @@ def translate_work_root(work_root, profile_path, mode='vision_api', on_progress=
         try:
             tmp_fp = cache_fp + f'.tmp.{os.getpid()}'
             with open(tmp_fp, 'w', encoding='utf-8') as cf:
-                json.dump(dict(prompt_ver=prompt_ver, entries=entries, pg_title=pg_title, still_missing=sorted(still_missing)), cf, ensure_ascii=False)
+                json.dump(dict(prompt_ver=prompt_ver, mode=mode, entries=entries, pg_title=pg_title, still_missing=sorted(still_missing)), cf, ensure_ascii=False)
             os.replace(tmp_fp, cache_fp)
         except Exception:
             pass
@@ -630,7 +654,10 @@ def translate_work_root(work_root, profile_path, mode='vision_api', on_progress=
             results[pg] = (entries, pg_title, still_missing, dt_p)
 
     conc = max(1, min(12, int(cfg.get('api_concurrency', 6))))
-    report(f'开始 {mode} 翻译：{len(non_empty_pages)} 个有文字页，并发 {conc}，模型 {cfg.get("model")}')
+    if mode == 'machine':
+        report(f'开始免费机翻（无需 API Key，效果仅供粗读参考）：{len(non_empty_pages)} 个有文字页，并发 {conc}')
+    else:
+        report(f'开始 {mode} 翻译：{len(non_empty_pages)} 个有文字页，并发 {conc}，模型 {cfg.get("model")}')
     done_n = 0
     failed_pages = []
     with ThreadPoolExecutor(max_workers=conc) as ex:
@@ -650,6 +677,8 @@ def translate_work_root(work_root, profile_path, mode='vision_api', on_progress=
                 stats_warn.append(f'P{pg}: API translation failed -> keep original image: {e}')
 
     if non_empty_pages and len(failed_pages) == len(non_empty_pages):
+        if mode == 'machine':
+            raise RuntimeError(f'全部 {len(failed_pages)} 个文字页的免费机翻请求均失败（机翻接口可能限流或当前网络不可达）。可换网络/配置代理重试，或改用 API 翻译。失败页：{sorted(failed_pages)}')
         raise RuntimeError(f'全部 {len(failed_pages)} 个文字页的翻译 API 请求均失败，已中止以避免产出未翻译 PDF。请检查 config.json 的 api_key / base_url / model 或网络连接。失败页：{sorted(failed_pages)}')
 
     # apply results onto template safely
@@ -694,10 +723,11 @@ def translate_work_root(work_root, profile_path, mode='vision_api', on_progress=
 
     n_ts = sum(1 for us in trans.values() for u in us if u.get('ts'))
     dt = round(time.time() - t0, 2)
-    stats_out = dict(mode=mode, model=cfg.get('model'), seconds=dt, usage=usage_total,
+    used_model = 'free-machine-translation' if mode == 'machine' else cfg.get('model')
+    stats_out = dict(mode=mode, model=used_model, seconds=dt, usage=usage_total,
                      ts_units=n_ts, warnings=stats_warn, notes=stats_notes, title=book_title)
     json.dump(stats_out, open(os.path.join(work_root, 'translate_stats.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    report(f'API 翻译完成：总耗时 {dt}s，贴字 {n_ts} 单元，token 用量 prompt={usage_total["prompt_tokens"]} completion={usage_total["completion_tokens"]}，警告 {len(stats_warn)} 条')
+    report(f'{mode} 翻译完成：总耗时 {dt}s，贴字 {n_ts} 单元，token 用量 prompt={usage_total["prompt_tokens"]} completion={usage_total["completion_tokens"]}，警告 {len(stats_warn)} 条')
     return dict(title=book_title, translated_units=n_ts, mode=mode, seconds=dt,
                 usage=usage_total, warnings=stats_warn)
 

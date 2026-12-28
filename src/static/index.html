@@ -147,7 +147,8 @@
         <input type="number" id="newCh" min="1" value="1" style="width:90px;">
         <span class="lbl">模式</span>
         <select id="newMode" style="min-width:310px;">
-          <option value="auto_vision">全自动一键（视觉API翻译）</option>
+          <option value="auto_vision">全自动一键（API看图翻译·推荐）</option>
+          <option value="auto_mt">全自动一键（免费机翻·无需Key·效果一般）</option>
           <option value="prepare">只跑前段（检测+OCR，稍后手动翻）</option>
           <option value="auto_text">全自动用文本API翻译</option>
         </select>
@@ -480,6 +481,7 @@
     let translator = 'manual';
     if (info.mode === 'auto_vision') { action = 'auto'; translator = 'vision_api'; }
     else if (info.mode === 'auto_text') { action = 'auto'; translator = 'text_api'; }
+    else if (info.mode === 'auto_mt') { action = 'auto'; translator = 'machine'; }
     try {
       const res = await api('/api/runs/start', 'POST', {
         work: info.work, ch: info.ch, action, title: info.title || '', translator

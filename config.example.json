@@ -11,5 +11,6 @@
   "out_dir": "output/pdf",
   "extras_dir": "output",
   "sources_dir": "sources",
-  "runs_dir": "runs"
+  "runs_dir": "runs",
+  "mt_concurrency": 4
 }

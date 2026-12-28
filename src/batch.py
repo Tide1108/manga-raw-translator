@@ -316,7 +316,7 @@ def main():
     ap.add_argument("--timeout-s", type=int, default=2400, help="单话子进程超时秒数（默认 2400）")
     ap.add_argument("--max-attempts", type=int, default=2, help="非 QA 类失败的最大尝试次数（默认 2）")
     ap.add_argument("--continue-on-qa-error", action="store_true", help="QA 自修后仍残留错误也继续下一话（默认熔断停机）")
-    ap.add_argument("--translator", default="vision_api", choices=["vision_api", "text_api", "manual"])
+    ap.add_argument("--translator", default="vision_api", choices=["vision_api", "text_api", "manual", "machine"])
     ap.add_argument("--default-title", default="本篇")
     args = ap.parse_args()
 

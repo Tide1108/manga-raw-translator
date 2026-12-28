@@ -130,7 +130,7 @@ def main():
     p_auto.add_argument('--work-root', default=None)
     p_auto.add_argument('--out-dir', default=None)
     p_auto.add_argument('--extras-dir', default=None)
-    p_auto.add_argument('--translator', default='vision_api', choices=['vision_api', 'text_api', 'manual'])
+    p_auto.add_argument('--translator', default='vision_api', choices=['vision_api', 'text_api', 'manual', 'machine'])
     p_auto.add_argument('--title', default=None, help='指定本话中文标题（覆盖自动解析）')
     p_auto.add_argument('--default-title', default='本篇')
     p_auto.add_argument('--redo', action='store_true', help='重做检测与 OCR')
@@ -149,7 +149,7 @@ def main():
     p_batch.add_argument('--timeout-s', type=int, default=2400)
     p_batch.add_argument('--max-attempts', type=int, default=2)
     p_batch.add_argument('--continue-on-qa-error', action='store_true')
-    p_batch.add_argument('--translator', default='vision_api', choices=['vision_api', 'text_api', 'manual'])
+    p_batch.add_argument('--translator', default='vision_api', choices=['vision_api', 'text_api', 'manual', 'machine'])
     p_batch.add_argument('--default-title', default='本篇')
 
     p_prep = sub.add_parser('prepare', help='只对本地源跑检测+OCR+分组')

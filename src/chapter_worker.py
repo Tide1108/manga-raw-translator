@@ -366,7 +366,7 @@ def run_chapter(ch, src, work_root, profile, out_dir=None, extras_dir=None,
         failed_pages = []
         tr_stats = {}
         if not local_finish_only:
-            if translator_mode != "manual":
+            if translator_mode not in ("manual", "machine"):
                 cfg_now = bootstrap.load_config()
                 missing = [k for k in ("api_key", "base_url", "model") if not str(cfg_now.get(k) or "").strip()]
                 if missing:
@@ -659,7 +659,7 @@ def main():
     ap.add_argument("--extras-dir", default=None)
     ap.add_argument("--default-title", default="本篇")
     ap.add_argument("--title", default=None)
-    ap.add_argument("--translator", default="vision_api", choices=["vision_api", "text_api", "manual"])
+    ap.add_argument("--translator", default="vision_api", choices=["vision_api", "text_api", "manual", "machine"])
     ap.add_argument("--local-finish-only", action="store_true")
     ap.add_argument("--reclean-all", action="store_true")
     ap.add_argument("--redo", action="store_true")

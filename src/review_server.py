@@ -38,7 +38,7 @@ EDITABLE_FIELDS = (
 )
 BOOL_FIELDS = ('ts', 'white_text', 'stroke_white', 'horizontal', 'is_title')
 
-app = FastAPI(title='漫画汉化本地审校')
+app = FastAPI(title='漫画生肉翻译 - 本地审校')
 
 JOBS = {}
 JOBS_LOCK = threading.Lock()
@@ -521,7 +521,7 @@ def runs_start(payload: dict = Body(...)):
     if ch <= 0:
         raise HTTPException(400, '话数必须为正整数')
     translator_mode = payload.get('translator') or ('vision_api' if action == 'auto' else 'manual')
-    if translator_mode not in ('vision_api', 'text_api', 'manual'):
+    if translator_mode not in ('vision_api', 'text_api', 'manual', 'machine'):
         raise HTTPException(400, f'不支持的 translator: {translator_mode!r}')
 
     _, work_root, _, _, _ = resolve_work_ch_dirs(work, ch)

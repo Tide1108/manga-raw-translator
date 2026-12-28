@@ -1,8 +1,10 @@
-# manga-toolkit
+# 漫画生肉翻译 (manga-raw-translator)
 
-[中文主文档 (README)](README.md)
+[中文主文档 (README)](README.md) ｜ [中文使用说明](使用说明.md)
 
-**CPU-friendly Japanese-manga → Chinese vertical-typeset translation pipeline**, with a local web review UI. Local images in, PDF out. **No scraping built in.**
+**只提供翻译与自动贴图功能，生肉资源要自己找，或者这里有一部分链接，但相当有限。可以选用机翻但效果应该不太好，最好接API，我测试的翻译成本大概是几分钱一话。**
+
+CPU-friendly Japanese-manga → Chinese vertical-typeset translation pipeline. Local images in, PDF out. Three translation modes: vision API (recommended, costs only a few cents per chapter), free machine translation (`--translator machine`, no API key needed, lower quality), and manual review.
 
 ## Highlights
 

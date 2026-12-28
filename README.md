@@ -1,6 +1,8 @@
-# manga-toolkit：CPU 可跑的日漫 → 中文竖排汉化流水线
+# 漫画生肉翻译（manga-raw-translator）
 
-[English README](README_EN.md) ｜ 许可证：[Apache-2.0](LICENSE) ｜ 第三方组件声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
+> **项目介绍**：只提供翻译与自动贴图功能，生肉资源要自己找，或者这里有一部分链接，但相当有限。可以选用机翻但效果应该不太好，最好接API，我测试的翻译成本大概是几分钱一话。
+
+[使用说明（新手手把手版）](使用说明.md) ｜ [English README](README_EN.md) ｜ 许可证：[Apache-2.0](LICENSE) ｜ 第三方组件声明：[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
 
 把日漫原图自动翻译成带竖排中文的 PDF：**本地原图进 → PDF 出**，全链路默认 CPU 可跑（不需要显卡），自带本地网页审校台。
 
@@ -16,11 +18,24 @@
 - **长程可靠性（`src/chapter_worker.py` + `src/batch.py`）**：
   - 单话最多 **2 轮本地 QA 自修**（改样式/降字号/翻极性后局部重清重排，**自修不额外调翻译 API**）；低置信度音效反复出错时自动回退保留原图，避免死循环。
   - 多话**断点续跑 + 独立子进程隔离 + 心跳状态文件 + 熔断停机**（遇到大问题停机待人工处理，不盲目硬跑）。
+- **三种翻译模式可选**：API 视觉看图翻译（推荐，实测成本约几分钱一话）、免费机翻（无需 API Key，效果一般仅供粗读）、纯手动排版。
 - **本地 Web 审校台**（`http://127.0.0.1:8765`）：可视化气泡框定位、改译文/切换横竖排与白字样式、单页重排预览、一键导出 PDF、在线编辑术语表与 API 设置。仅监听本机回环地址，文件读取带根目录沙箱，配置读取自动掩码 API Key。
 - **竖排排版细节**：竖排标点替换（`…`→`︙`、`—`→`︱`）、助词粘连防孤词开头、按作品术语表/glossary 自动加入分词保护（防止人名被从中间断列）。
 - **配套产物**：除成品 PDF 外，自动输出中日双语对照 Markdown 与全话缩略总览图。
 
 ---
+
+## 生肉资源去哪找（链接相当有限）
+
+工具只负责翻译与自动贴图，**不内置爬虫下载**。如果你手头没有原图，之前找资源时接触过以下几个平台，可以把入口链接给你顺着去搜一搜——但收录**相当有限**，不保证能找到你要的作品（比如某些站在我们实测时缺话），部分站点可能需要代理才能访问、链接也可能随时变动：
+
+- **Soraraw**：https://soraraw.com/ （在线日文生肉阅读站，收录不全）
+- **RawKuma**：https://rawkuma.net/ （日文生肉检索）
+- **MangaRaw**：https://mangaraw.ai/ （在线生肉聚合）
+- **Raw1001**：https://raw1001.net/ （同类生肉聚合）
+- **Manga-Zip**：https://manga-zip.is/ （漫画压缩包资源博客，部分网盘链接会失效）
+
+> 输入图片需为已切分的单页图（不支持直接喂未切分的长条图）。外部资源版权合规请使用者自行判断。
 
 ## 快速开始（Windows 推荐路径）
 
@@ -59,7 +74,7 @@ python setup_env.py
 - `proxy`（或 `api_proxy`）：调用翻译接口需要走的 HTTP 代理（如 `http://127.0.0.1:7890`），直连可留空（审校台保存的 `proxy` 同样对翻译 API 生效）。
 - `out_dir` / `extras_dir`：PDF 输出目录（默认 `output/pdf`）与双语稿/总览图目录（默认 `output`）。相对路径均相对工具箱根目录解析。
 
-> 接口兼容性要求：请求走 `POST <base_url>/chat/completions`（Header 携带 `Authorization: Bearer <api_key>`），支持 JSON 模式（`response_format: {"type": "json_object"}`）。若你自填的 `model` 或 `base_url` 含 `deepseek` 字样，工具会自动附加 `thinking: {"type": "disabled"}` 关闭长思考链；也可通过 `extra_body` 字段（在 `config.json` 中手写 JSON 对象）自定义覆盖其他请求体参数。未填齐 `base_url` / `model` / `api_key` 时，翻译任务会在跑 OCR 之前直接报错提示缺失项，不会空耗时间。
+> 接口兼容性要求：请求走 `POST <base_url>/chat/completions`（Header 携带 `Authorization: Bearer <api_key>`），支持 JSON 模式（`response_format: {"type": "json_object"}`）。若你自填的 `model` 或 `base_url` 含 `deepseek` 字样，工具会自动附加 `thinking: {"type": "disabled"}` 关闭长思考链；也可通过 `extra_body` 字段（在 `config.json` 中手写 JSON 对象）自定义覆盖其他请求体参数。未填齐 `base_url` / `model` / `api_key` 时，API 翻译任务会在跑 OCR 之前直接报错提示缺失项，不会空耗时间；若选择 `--translator machine` 免费机翻模式则无需填任何 API Key。
 
 验证环境（默认不联网，加 `--api` 会真实调用一次极短的文本测试验证 Key）：
 
@@ -182,7 +197,7 @@ python setup_env.py
 | `python -m src.asset_fetch [--check] [--only detector,lama,ocr] [--hf-endpoint URL] [--proxy URL]` | 下载或校验模型权重（`--check` 只检查不下载） |
 | `python -m src.cli selfcheck [--api]` | 本地环境与模型自检；`--api` 额外测一次 API 连通 |
 | `python -m src.cli fetch-models` | 等价于 `asset_fetch`（可配 `--check`） |
-| `python -m src.cli auto --work W --ch N [--src 路径] [--title 标题]` | 单话全流程（默认 `vision_api`，也可 `--translator text_api` 或 `manual`） |
+| `python -m src.cli auto --work W --ch N [--src 路径] [--title 标题]` | 单话全流程（默认 `vision_api`，也可 `--translator machine` 免费机翻、`text_api` 或 `manual`） |
 | `python -m src.cli auto ... --local-finish-only --reclean-all` | 跳过检测/OCR/API，用已有译文本地重新擦字+护栏+重排（0 API） |
 | `python -m src.cli batch --work W [--src-root 目录] [--only 1,2] [--start-from 3]` | 多话长程顺序批处理 |
 | `python -m src.cli prepare / translate / finish` | 分阶段单独运行（`finish` 不加自动护栏，尊重已改译文） |
@@ -203,11 +218,11 @@ python setup_env.py
 
 ```
 manga-toolkit/
-├── config.example.json         # API 与目录配置模板（复制为 config.json 使用）
+├── config.example.json         # API（留空自接）与机翻/目录配置模板（复制为 config.json 使用）
 ├── requirements.txt            # 运行依赖（配合 setup_env.py 使用）
 ├── setup_env.py / setup_env.bat# 一键环境安装 + 模型下载 + 自检
 ├── 一键全自动.bat / 启动审校台.bat / 环境自检.bat
-├── README.md / README_EN.md
+├── README.md / README_EN.md / 使用说明.md
 ├── LICENSE / THIRD_PARTY_NOTICES.md
 ├── fonts/                      # Noto 字体（OFL 许可，附 OFL.txt）
 ├── profiles/example.json       # 作品配置示例
@@ -223,7 +238,8 @@ manga-toolkit/
     ├── detect_full.py          # ONNX 检测器推理
     ├── ocr_stage.py            # manga-ocr 离线推理
     ├── group_bubbles.py        # OCR 框聚类与气泡分组
-    ├── translator.py           # 多模态 / 文本 API 翻译与术语自检
+    ├── translator.py           # 多模态 / 文本 API / 免费机翻统一调度与缓存
+    ├── machine_translate.py    # 免费机翻（Google gtx / MyMemory 公开端点，无需 Key）
     ├── texture_fill.py         # 字形级紧掩膜 + 背景连续性取样擦字引擎
     ├── cleaner.py / run_clean.py # 擦字调度（LaMa + Telea + 平填）
     ├── typeset_core.py         # 竖排/横排文字排版核心与标点映射
