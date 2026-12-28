@@ -14,6 +14,7 @@ from pathlib import Path
 from PIL import Image
 
 import bootstrap
+import strip_slicer
 
 IMG_EXTS = ('.png', '.jpg', '.jpeg', '.webp', '.bmp')
 
@@ -92,11 +93,17 @@ def _collect_files(src_path):
     return files, None
 
 
-def normalize_pages(src_path, out_dir):
+def normalize_pages(src_path, out_dir, auto_slice=True, target_h=1600):
     """Materialize pages from src_path (dir or zip) into out_dir as NN.png. Idempotent."""
     out_dir = Path(out_dir)
     files, tmp_dir = _collect_files(src_path)
+    slice_tmp_dir = None
     try:
+        if auto_slice and files:
+            import tempfile
+            out_dir.parent.mkdir(parents=True, exist_ok=True)
+            slice_tmp_dir = Path(tempfile.mkdtemp(prefix=f'.slices_{out_dir.name}_', dir=str(out_dir.parent)))
+            files = strip_slicer.expand_strip_images(files, slice_tmp_dir, target_h=target_h)
         if not files:
             raise RuntimeError(f'目录/压缩包内没有找到图片：{src_path}')
         width = 2 if len(files) <= 99 else 3
@@ -132,9 +139,11 @@ def normalize_pages(src_path, out_dir):
     finally:
         if tmp_dir is not None:
             shutil.rmtree(tmp_dir, ignore_errors=True)
+        if slice_tmp_dir is not None:
+            shutil.rmtree(slice_tmp_dir, ignore_errors=True)
 
 
-def ensure_local_chapter(work, ch_label, src_arg=None, sources_dir=None, dest_dir=None):
+def ensure_local_chapter(work, ch_label, src_arg=None, sources_dir=None, dest_dir=None, auto_slice=True):
     """Resolve raw pages for (work, ch_label) from explicit src_arg or conventional sources/ layout.
 
     Conventional lookup when src_arg is omitted:
@@ -149,7 +158,7 @@ def ensure_local_chapter(work, ch_label, src_arg=None, sources_dir=None, dest_di
     target_dir = Path(dest_dir) if dest_dir else work_dir / f'ch{key}'
 
     if src_arg:
-        return normalize_pages(src_arg, target_dir)['src']
+        return normalize_pages(src_arg, target_dir, auto_slice=auto_slice)['src']
 
     candidates = []
     for name in dict.fromkeys(n for n in (f'ch{key}', f'ch{label}') if n):
@@ -162,7 +171,7 @@ def ensure_local_chapter(work, ch_label, src_arg=None, sources_dir=None, dest_di
                 candidates.append(z)
     if not candidates:
         raise FileNotFoundError(
-            f'未找到第 {label} 话本地原图。请将单页图片放入 {target_dir}，'
+            f'未找到第 {label} 话本地原图。请将单页图片或长条图放入 {target_dir}，'
             f'或放置压缩包 {target_dir.with_suffix(".zip")}，或用 --src 显式指定本地目录/zip。'
         )
-    return normalize_pages(candidates[0], target_dir)['src']
+    return normalize_pages(candidates[0], target_dir, auto_slice=auto_slice)['src']

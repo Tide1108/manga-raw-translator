@@ -2,9 +2,9 @@
 
 [中文主文档 (README)](README.md) ｜ [中文使用说明](使用说明.md)
 
-**只提供翻译与自动贴图功能，生肉资源要自己找，或者这里有一部分链接，但相当有限。可以选用机翻但效果应该不太好，最好接API，我测试的翻译成本大概是几分钱一话。**
+**只提供自动切图、翻译与自动贴图功能，生肉资源要自己找，或者这里有一部分链接，但相当有限。可以选用机翻但效果应该不太好，最好接API，我测试的翻译成本大概是几分钱一话。**
 
-CPU-friendly Japanese-manga → Chinese vertical-typeset translation pipeline. Local images in, PDF out. Three translation modes: vision API (recommended, costs only a few cents per chapter), free machine translation (`--translator machine`, no API key needed, lower quality), and manual review.
+CPU-friendly Japanese-manga → Chinese vertical-typeset translation pipeline. Local images (single pages or long strips with automatic gutter slicing) in, PDF out. Three translation modes: vision API (recommended, costs only a few cents per chapter), free machine translation (`--translator machine`, no API key needed, lower quality), and manual review.
 
 ## Highlights
 

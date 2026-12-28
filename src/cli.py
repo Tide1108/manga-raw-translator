@@ -49,7 +49,7 @@ def run_auto(args):
     import chapter_worker
     profile_path = load_profile_path(args)
     work = getattr(args, 'work', None) or os.path.splitext(os.path.basename(profile_path))[0]
-    src = ensure_local_chapter(work, str(args.ch).strip(), src_arg=getattr(args, 'src', None))
+    src = ensure_local_chapter(work, str(args.ch).strip(), src_arg=getattr(args, 'src', None), auto_slice=not getattr(args, 'no_slice', False))
     ch_label, work_root, out_dir, extras_dir = resolve_dirs(args, profile_path)
     code, res = chapter_worker.run_chapter(
         ch=ch_label, src=src, work_root=work_root, profile=profile_path,
@@ -137,6 +137,7 @@ def main():
     p_auto.add_argument('--local-finish-only', action='store_true', help='跳过检测/OCR/API，仅对已有译文重跑护栏与后段')
     p_auto.add_argument('--reclean-all', action='store_true', help='强制全页重新擦字（仍跳过 API）')
     p_auto.add_argument('--skip-qa-ocr', action='store_true')
+    p_auto.add_argument('--no-slice', action='store_true', help='关闭长条自动切图（默认自动识别长条并切分）')
 
     p_batch = sub.add_parser('batch', help='多话顺序长程批处理（本地源、断点续跑、熔断停机）')
     p_batch.add_argument('--work', required=True)
@@ -157,6 +158,7 @@ def main():
     p_prep.add_argument('--src', default=None)
     p_prep.add_argument('--work-root', default=None)
     p_prep.add_argument('--redo', action='store_true')
+    p_prep.add_argument('--no-slice', action='store_true')
 
     p_tr = sub.add_parser('translate', help='对已 prepare 的运行目录做 API 翻译')
     p_tr.add_argument('--work-root', required=True)
@@ -206,7 +208,7 @@ def main():
     elif args.cmd == 'prepare':
         profile_path = load_profile_path(args)
         work = os.path.splitext(os.path.basename(profile_path))[0]
-        src = ensure_local_chapter(work, str(args.ch).strip(), src_arg=args.src)
+        src = ensure_local_chapter(work, str(args.ch).strip(), src_arg=args.src, auto_slice=not getattr(args, 'no_slice', False))
         _, work_root, _, _ = resolve_dirs(args, profile_path)
         run_prepare_res = pipeline.run_prepare(work_root, src, profile_path, str(args.ch).strip(), redo=args.redo)
         print(run_prepare_res)
