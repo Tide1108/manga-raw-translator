@@ -79,13 +79,13 @@ def main():
         shutil.copy2(os.path.join(ROOT, 'config.example.json'), cfg_path)
         print('[配置] 已生成 config.json（请编辑填入你的 api_key；base_url/model 也可改）', flush=True)
 
-    # 5. Model weights
+    # 5. Model weights & offline selfcheck (skipped together when --skip-models)
     if not args.skip_models:
         env = dict(os.environ, PYTHONUTF8='1')
         subprocess.run([PY, '-m', 'src.asset_fetch'], cwd=ROOT, env=env, check=True)
-
-    # 6. Offline selfcheck
-    subprocess.run([PY, '-m', 'src.cli', 'selfcheck'], cwd=ROOT, env=dict(os.environ, PYTHONUTF8='1'), check=True)
+        subprocess.run([PY, '-m', 'src.cli', 'selfcheck'], cwd=ROOT, env=dict(os.environ, PYTHONUTF8='1'), check=True)
+    else:
+        print('[跳过模型] 已按 --skip-models 跳过模型下载与模型自检。之后请运行 python -m src.asset_fetch 下载模型。', flush=True)
     print(f'\nSETUP COMPLETE in {round(time.time() - t0, 1)}s', flush=True)
     print('下一步：编辑 config.json 填入 api_key，然后双击 一键全自动.bat 或 启动审校台.bat。', flush=True)
 

@@ -23,4 +23,5 @@ output/
 .DS_Store
 Thumbs.db
 *.log
+setup_log.txt
 profiles/*.bak*
